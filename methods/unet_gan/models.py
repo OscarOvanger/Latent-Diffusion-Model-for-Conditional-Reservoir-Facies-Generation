@@ -52,6 +52,24 @@ class UNetUp(nn.Module):
         return x
 
 
+class UNetUpNoise(nn.Module):
+    def __init__(self, in_size, out_size, dropout=0.0):
+        super().__init__()
+        layers = [
+            nn.ConvTranspose2d(in_size, out_size, 4, 2, 1, bias=False),
+            nn.InstanceNorm2d(out_size),
+            nn.ReLU(inplace=True),
+        ]
+        if dropout:
+            layers.append(nn.Dropout(dropout))
+
+        self.model = nn.Sequential(*layers)
+
+    def forward(self, x):
+        x = self.model(x)
+        return x
+
+
 class GeneratorUNet(nn.Module):
     def __init__(self, in_channels: int, out_channels: int):
         super(GeneratorUNet, self).__init__()
@@ -80,6 +98,15 @@ class GeneratorUNet(nn.Module):
             # nn.Tanh(),
         )
 
+        # ups for a random vector
+        self.up1_n = UNetUpNoise(512, 1024)
+        self.up2_n = UNetUpNoise(1024, 1024)
+        self.up3_n = UNetUpNoise(1024, 1024)
+        self.up4_n = UNetUpNoise(1024, 1024)
+        self.up5_n = UNetUpNoise(1024, 512)
+        self.up6_n = UNetUpNoise(512, 256)
+        self.up7_n = UNetUpNoise(256, 128)
+
     def forward(self, x):
         # U-Net generator with skip connections from encoder to decoder
         d1 = self.down1(x)
@@ -90,13 +117,23 @@ class GeneratorUNet(nn.Module):
         d6 = self.down6(d5)
         d7 = self.down7(d6)
         d8 = self.down8(d7)
-        u1 = self.up1(d8, d7)
-        u2 = self.up2(u1, d6)
-        u3 = self.up3(u2, d5)
-        u4 = self.up4(u3, d4)
-        u5 = self.up5(u4, d3)
-        u6 = self.up6(u5, d2)
-        u7 = self.up7(u6, d1)
+
+        noise = torch.randn_like(d8).to(x.device)
+        u1_n = self.up1_n(noise)
+        u2_n = self.up2_n(u1_n)
+        u3_n = self.up3_n(u2_n)
+        u4_n = self.up4_n(u3_n)
+        u5_n = self.up5_n(u4_n)
+        u6_n = self.up6_n(u5_n)
+        u7_n = self.up7_n(u6_n)
+
+        u1 = self.up1(d8, d7) + u1_n
+        u2 = self.up2(u1, d6) + u2_n
+        u3 = self.up3(u2, d5) + u3_n
+        u4 = self.up4(u3, d4) + u4_n
+        u5 = self.up5(u4, d3) + u5_n
+        u6 = self.up6(u5, d2) + u6_n
+        u7 = self.up7(u6, d1) + u7_n
 
         return self.final(u7)
 

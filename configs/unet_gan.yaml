@@ -1,0 +1,15 @@
+n_categories: 4  # number of facies types.
+n_epochs: 1000  # number of epochs of training
+batch_size: 32
+lr: 0.0002  # adam: learning rate
+b1: 0.5  # adam: decay of first order momentum of gradient
+b2: 0.999  # adam: decay of first order momentum of gradient
+decay_epoch: 100  #epoch from which to start lr decay
+n_cpu: 0  # number of cpu threads to use during batch generation
+img_height: 256
+img_width: 256
+sample_interval: 10  # interval between sampling of images from generators
+checkpoint_interval: 50  # interval between model checkpoints
+device: 0  # gpu device index
+
+epoch_of_pretrained_model: 50
