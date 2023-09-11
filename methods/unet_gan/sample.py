@@ -2,27 +2,19 @@ import argparse
 
 # import wandb
 import torch
-import matplotlib.pyplot as plt
 from torch.utils.data import DataLoader
+import matplotlib.pyplot as plt
+from einops import repeat
 from preprocessing.preprocess import DatasetImporter, GeoDataset
 from methods.unet_gan.models import GeneratorUNet, Discriminator
 from utils import get_root_dir, load_yaml_param_settings
 from methods.unet_gan.utils import preprocess_data
 
 
-# parser = argparse.ArgumentParser()
-# parser.add_argument("--epoch", type=int, default=50, help="the epoch at which the pretrained model is saved.")
-# parser.add_argument("--batch_size", type=int, default=32, help="size of the batches")
-# parser.add_argument("--img_height", type=int, default=256, help="size of image height")
-# parser.add_argument("--img_width", type=int, default=256, help="size of image width")
-# parser.add_argument("--device", type=int, default=0, help="gpu device index")
-# opt = parser.parse_args()
-
+# config
 config_fname = get_root_dir().joinpath('configs', 'unet_gan.yaml')
 config = load_yaml_param_settings(config_fname)
 
-
-# if __name__ == '__main__':
 # load the test data loader
 # Configure dataloaders
 dirname = get_root_dir().joinpath('dataset', 'facies_200')
@@ -58,7 +50,6 @@ x_with_fake_cond = torch.where(condition=cond_loc, input=discrete_fake_x, other=
 preservation_error_map = torch.clip(torch.abs(x_with_fake_cond - x), 0, 1)  # (b 1 h w)
 preservation_error_map = preservation_error_map.detach().cpu()
 
-# plot
 b = 0
 n_subfigs = 5
 fig, axes = plt.subplots(1, n_subfigs, figsize=(3 * n_subfigs, 3))
@@ -69,6 +60,32 @@ axes[3].imshow(discrete_fake_x[b, 0], vmin=0, vmax=config['n_categories'], cmap=
 axes[4].imshow(preservation_error_map[b, 0], vmin=0, vmax=1, cmap='Greys', interpolation='nearest')
 for ax in axes:
     ax.invert_yaxis()
-# plt.suptitle(f'epoch:{epoch}')
-# wandb.log({'sample on x_cond_test': wandb.Image(plt)})
+plt.tight_layout()
+plt.show()
+
+
+# sample: one-to_many
+x, x_cond = x.cuda(), x_cond.cuda()
+x = repeat(x[[0]], '1 1 h w -> b 1 h w', b=32)
+x_cond = repeat(x_cond[[0]], '1 1 h w -> b 1 h w', b=32)
+
+fake_x = generator(x_cond)  # (b 1 h w)
+x, x_cond, fake_x = x.cpu(), x_cond.cpu(), fake_x.detach().cpu()
+discrete_fake_x = torch.round(fake_x)
+cond_loc = (x_cond != config['n_categories'])  # (b 1 h w)
+x_with_fake_cond = torch.where(condition=cond_loc, input=discrete_fake_x, other=x)  # (b 1 h w)
+preservation_error_map = torch.clip(torch.abs(x_with_fake_cond - x), 0, 1)  # (b 1 h w)
+preservation_error_map = preservation_error_map.detach().cpu()
+
+b = 0
+n_subfigs = 5
+fig, axes = plt.subplots(n_subfigs+1, 2, figsize=(4, 3*(n_subfigs+1)))
+axes[0,0].imshow(x[b, 0], vmin=0, vmax=config['n_categories'], cmap='gist_ncar', interpolation='nearest')
+axes[0,1].imshow(x_cond[b, 0], vmin=0, vmax=config['n_categories'], cmap='gist_ncar', interpolation='nearest')
+for i in range(1, n_subfigs+1):
+    axes[i, 0].imshow(discrete_fake_x[i, 0], vmin=0, vmax=config['n_categories'], cmap='gist_ncar', interpolation='nearest')
+    axes[i, 1].imshow(preservation_error_map[i, 0], vmin=0, vmax=1, cmap='Greys', interpolation='nearest')
+for ax in axes.flatten():
+    ax.invert_yaxis()
+plt.tight_layout()
 plt.show()

@@ -107,7 +107,7 @@ class GeneratorUNet(nn.Module):
         self.up6_n = UNetUpNoise(512, 256)
         self.up7_n = UNetUpNoise(256, 128)
 
-    def forward(self, x):
+    def forward(self, x, return_noise_vector=False):
         # U-Net generator with skip connections from encoder to decoder
         d1 = self.down1(x)
         d2 = self.down2(d1)
@@ -135,7 +135,10 @@ class GeneratorUNet(nn.Module):
         u6 = self.up6(u5, d2) + u6_n
         u7 = self.up7(u6, d1) + u7_n
 
-        return self.final(u7)
+        if return_noise_vector:
+            return self.final(u7), noise
+        else:
+            return self.final(u7)
 
 
 ##############################

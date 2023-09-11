@@ -1,3 +1,4 @@
+# train
 n_categories: 4  # number of facies types.
 n_epochs: 1000  # number of epochs of training
 batch_size: 32
@@ -12,4 +13,5 @@ sample_interval: 10  # interval between sampling of images from generators
 checkpoint_interval: 50  # interval between model checkpoints
 device: 0  # gpu device index
 
-epoch_of_pretrained_model: 50
+# sample
+epoch_of_pretrained_model: 900

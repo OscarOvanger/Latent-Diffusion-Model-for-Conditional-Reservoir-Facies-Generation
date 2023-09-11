@@ -16,6 +16,7 @@ import wandb
 import torch.nn.functional as F
 import torch
 from torch.utils.data import DataLoader
+from einops import rearrange
 
 from methods.unet_gan.models import GeneratorUNet, Discriminator, weights_init_normal
 from methods.unet_gan.utils import preprocess_data
@@ -23,23 +24,7 @@ from preprocessing.preprocess import DatasetImporter, GeoDataset
 from utils import get_root_dir, load_yaml_param_settings
 
 
-# parser = argparse.ArgumentParser()
-# parser.add_argument("--n_categories", type=int, default=4, help="number of facies types.")
-# parser.add_argument("--n_epochs", type=int, default=1000, help="number of epochs of training")
-# parser.add_argument("--batch_size", type=int, default=32, help="size of the batches")
-# parser.add_argument("--lr", type=float, default=0.0002, help="adam: learning rate")
-# parser.add_argument("--b1", type=float, default=0.5, help="adam: decay of first order momentum of gradient")
-# parser.add_argument("--b2", type=float, default=0.999, help="adam: decay of first order momentum of gradient")
-# parser.add_argument("--decay_epoch", type=int, default=100, help="epoch from which to start lr decay")
-# parser.add_argument("--n_cpu", type=int, default=0, help="number of cpu threads to use during batch generation")
-# parser.add_argument("--img_height", type=int, default=256, help="size of image height")
-# parser.add_argument("--img_width", type=int, default=256, help="size of image width")
-# parser.add_argument("--sample_interval", type=int, default=10, help="interval between sampling of images from generators")
-# parser.add_argument("--checkpoint_interval", type=int, default=50, help="interval between model checkpoints")
-# parser.add_argument("--device", type=int, default=0, help="gpu device index")
-# opt = parser.parse_args()
-# print(opt)
-
+# config
 config_fname = get_root_dir().joinpath('configs', 'unet_gan.yaml')
 config = load_yaml_param_settings(config_fname)
 
@@ -117,7 +102,7 @@ for epoch in range(0, config['n_epochs']+1):
         optimizer_G.zero_grad()
 
         # GAN loss
-        fake_x = generator(x_cond)  # (b 1 h w)
+        fake_x, noise_vec = generator(x_cond, return_noise_vector=True)  # (b 1 h w);
         pred_fake = discriminator(fake_x, x_cond)  # (b 1 p p)
         loss_G = criterion_GAN(pred_fake.flatten(), valid.flatten())
 
@@ -126,18 +111,24 @@ for epoch in range(0, config['n_epochs']+1):
         x_with_fake_cond = torch.where(condition=cond_loc, input=fake_x, other=x)  # (b 1 h w)
         content_loss = F.l1_loss(input=x_with_fake_cond, target=x)
 
-        # todo: need to add diversity loss
+        # diversity loss
+        d_x = torch.cdist(rearrange(fake_x, 'b 1 h w -> b (h w)'), rearrange(fake_x, 'b 1 h w -> b (h w)'))
+        d_z = torch.cdist(rearrange(noise_vec, 'b c h w -> b (c h w)'), rearrange(noise_vec, 'b c h w -> b (c h w)'))
+        diversity_loss = - d_x.mean() / d_z.mean()
 
         # Total loss
         content_loss_weight = 100
-        loss_gen = loss_G + content_loss_weight * content_loss
+        diversity_loss_weight = 0.05
+        loss_gen = loss_G + (content_loss_weight * content_loss) + (diversity_loss_weight*diversity_loss)
 
         loss_gen.backward()
         optimizer_G.step()
 
         wandb.log({'epoch': epoch,
                    'train/loss_G': loss_G.item(),
-                   'train/content_loss': content_loss.item()})
+                   'train/content_loss': content_loss.item(),
+                   'train/diversity_loss': diversity_loss.item(),
+                   })
 
         # ---------------------
         #  Train Discriminator
