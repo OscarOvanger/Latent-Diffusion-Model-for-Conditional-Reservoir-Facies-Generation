@@ -1,6 +1,6 @@
 # train
 n_categories: 4  # number of facies types.
-n_epochs: 3000  # number of epochs of training
+n_epochs: 10000  # number of epochs of training
 batch_size: 32
 lr: 0.0002  # adam: learning rate
 b1: 0.5  # adam: decay of first order momentum of gradient
@@ -13,4 +13,4 @@ checkpoint_interval: 1000  # interval between model checkpoints
 device: 0  # gpu device index
 
 # sample
-epoch_of_pretrained_model: 3000
+epoch_of_pretrained_model: 10000

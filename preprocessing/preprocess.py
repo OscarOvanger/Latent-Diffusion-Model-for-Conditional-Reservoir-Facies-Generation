@@ -165,11 +165,11 @@ if __name__ == "__main__":
     n_samples = 4
     for b in range(n_samples):
         fig, axes = plt.subplots(1, 2, figsize=(10, 5))
-        im = axes[0].imshow(x[b].argmax(dim=0), interpolation='nearest', vmin=0, vmax=4, cmap='jet')
+        im = axes[0].imshow(x[b].argmax(dim=0), interpolation='nearest', vmin=0, vmax=4, cmap='Accent')
         plt.colorbar(im, ax=axes[0])
         axes[0].invert_yaxis()
 
-        im = axes[1].imshow(x_cond[b].argmax(dim=0), interpolation='nearest', vmin=0, vmax=4, cmap='jet')
+        im = axes[1].imshow(x_cond[b].argmax(dim=0), interpolation='nearest', vmin=0, vmax=4, cmap='Accent')
         plt.colorbar(im, ax=axes[1])
         axes[1].invert_yaxis()
         plt.tight_layout()

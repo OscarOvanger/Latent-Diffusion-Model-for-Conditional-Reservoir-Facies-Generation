@@ -202,10 +202,10 @@ for epoch in range(0, config['n_epochs']+1):
             b = 0
             n_subfigs = 5
             fig, axes = plt.subplots(1, n_subfigs, figsize=(3*n_subfigs, 3))
-            axes[0].imshow(x[b,0], vmin=0, vmax=config['n_categories'], cmap='gist_ncar', interpolation='nearest')
-            axes[1].imshow(x_cond[b, 0], vmin=0, vmax=config['n_categories'], cmap='gist_ncar', interpolation='nearest')
-            axes[2].imshow(fake_x[b, 0], vmin=0, vmax=config['n_categories'], cmap='gist_ncar', interpolation='nearest')
-            axes[3].imshow(discrete_fake_x[b, 0], vmin=0, vmax=config['n_categories'], cmap='gist_ncar', interpolation='nearest')
+            axes[0].imshow(x[b,0], vmin=0, vmax=config['n_categories'], cmap='Accent', interpolation='nearest')
+            axes[1].imshow(x_cond[b, 0], vmin=0, vmax=config['n_categories'], cmap='Accent', interpolation='nearest')
+            axes[2].imshow(fake_x[b, 0], vmin=0, vmax=config['n_categories'], cmap='Accent', interpolation='nearest')
+            axes[3].imshow(discrete_fake_x[b, 0], vmin=0, vmax=config['n_categories'], cmap='Accent', interpolation='nearest')
             axes[4].imshow(preservation_error_map[b, 0], vmin=0, vmax=1, cmap='Greys', interpolation='nearest')
             for ax in axes:
                 ax.invert_yaxis()
