@@ -45,9 +45,9 @@ class UNetUp(nn.Module):
 
         self.model = nn.Sequential(*layers)
 
-    def forward(self, x, skip_input):
+    def forward(self, x, skip_input, noise):
         x = self.model(x)
-        x = torch.cat((x, skip_input), 1)
+        x = torch.cat((x, skip_input, noise), 1)
 
         return x
 
@@ -84,28 +84,28 @@ class GeneratorUNet(nn.Module):
         self.down8 = UNetDown(512, 512, normalize=False, dropout=0.5)
 
         self.up1 = UNetUp(512, 512, dropout=0.5)
-        self.up2 = UNetUp(1024, 512, dropout=0.5)
-        self.up3 = UNetUp(1024, 512, dropout=0.5)
-        self.up4 = UNetUp(1024, 512, dropout=0.5)
-        self.up5 = UNetUp(1024, 256)
-        self.up6 = UNetUp(512, 128)
-        self.up7 = UNetUp(256, 64)
+        self.up2 = UNetUp(512*3, 512, dropout=0.5)
+        self.up3 = UNetUp(512*3, 512, dropout=0.5)
+        self.up4 = UNetUp(512*3, 512, dropout=0.5)
+        self.up5 = UNetUp(512*3, 256)
+        self.up6 = UNetUp(256*3, 128)
+        self.up7 = UNetUp(128*3, 64)
 
         self.final = nn.Sequential(
             nn.Upsample(scale_factor=2),
             nn.ZeroPad2d((1, 0, 1, 0)),
-            nn.Conv2d(128, out_channels, 4, padding=1),
+            nn.Conv2d(64*3, out_channels, 4, padding=1),
             # nn.Tanh(),
         )
 
         # ups for a random vector
-        self.up1_n = UNetUpNoise(512, 1024)
-        self.up2_n = UNetUpNoise(1024, 1024)
-        self.up3_n = UNetUpNoise(1024, 1024)
-        self.up4_n = UNetUpNoise(1024, 1024)
-        self.up5_n = UNetUpNoise(1024, 512)
-        self.up6_n = UNetUpNoise(512, 256)
-        self.up7_n = UNetUpNoise(256, 128)
+        self.up1_n = UNetUpNoise(512, 512)
+        self.up2_n = UNetUpNoise(512, 512)
+        self.up3_n = UNetUpNoise(512, 512)
+        self.up4_n = UNetUpNoise(512, 512)
+        self.up5_n = UNetUpNoise(512, 256)
+        self.up6_n = UNetUpNoise(256, 128)
+        self.up7_n = UNetUpNoise(128, 64)
 
     def forward(self, x, return_noise_vector=False):
         # U-Net generator with skip connections from encoder to decoder
@@ -127,13 +127,14 @@ class GeneratorUNet(nn.Module):
         u6_n = self.up6_n(u5_n)
         u7_n = self.up7_n(u6_n)
 
-        u1 = self.up1(d8, d7) + u1_n
-        u2 = self.up2(u1, d6) + u2_n
-        u3 = self.up3(u2, d5) + u3_n
-        u4 = self.up4(u3, d4) + u4_n
-        u5 = self.up5(u4, d3) + u5_n
-        u6 = self.up6(u5, d2) + u6_n
-        u7 = self.up7(u6, d1) + u7_n
+        # upsampling layers
+        u1 = self.up1(d8, d7, u1_n)
+        u2 = self.up2(u1, d6, u2_n)
+        u3 = self.up3(u2, d5, u3_n)
+        u4 = self.up4(u3, d4, u4_n)
+        u5 = self.up5(u4, d3, u5_n)
+        u6 = self.up6(u5, d2, u6_n)
+        u7 = self.up7(u6, d1, u7_n)
 
         if return_noise_vector:
             return self.final(u7), noise
@@ -168,6 +169,10 @@ class Discriminator(nn.Module):
         )
 
     def forward(self, img_A, img_B):
+        """
+        img_A: fake_x (generated x)
+        img_B: x_cond
+        """
         # Concatenate image and condition image by channels to produce input
         img_input = torch.cat((img_A, img_B), 1)
         out = self.model(img_input)
