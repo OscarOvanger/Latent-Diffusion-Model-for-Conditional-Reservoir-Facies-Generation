@@ -36,7 +36,7 @@ def train_stage1(config: dict,
 
     # fit
     img_size = train_data_loader.dataset.X.shape[-1]
-    train_exp = ModuleVQVAE(img_size, config, len(train_data_loader.dataset))
+    module_vqvae = ModuleVQVAE(img_size, config, len(train_data_loader.dataset))
 
     wandb_logger = WandbLogger(project='LDM for facies generation; stage1', name=None, config=config,
                                save_dir=get_root_dir().joinpath('methods', 'ldm', 'saved_models'))
@@ -49,13 +49,13 @@ def train_stage1(config: dict,
                          devices=[gpu_idx,],
                          accelerator='gpu',
                          check_val_every_n_epoch=config['trainer_params']['check_val_every_n_epoch'])
-    trainer.fit(train_exp,
+    trainer.fit(module_vqvae,
                 train_dataloaders=train_data_loader,
                 val_dataloaders=test_data_loader if do_validate else None
                 )
 
     # additional log
-    n_trainable_params = sum(p.numel() for p in train_exp.parameters() if p.requires_grad)
+    n_trainable_params = sum(p.numel() for p in module_vqvae.parameters() if p.requires_grad)
     wandb.log({'n_trainable_params:': n_trainable_params})
 
     # test
@@ -63,7 +63,7 @@ def train_stage1(config: dict,
     wandb.finish()
 
 
-# RUN
+# ========== RUN ==========
 
 # load config
 config = load_yaml_param_settings(get_root_dir().joinpath('configs', 'ldm.yaml'))
