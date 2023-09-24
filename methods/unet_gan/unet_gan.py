@@ -118,7 +118,7 @@ for epoch in range(0, config['n_epochs']+1):
 
         # Total loss
         content_loss_weight = 100
-        diversity_loss_weight = 0.05
+        diversity_loss_weight = 0.0
         loss_gen = loss_G + (content_loss_weight * content_loss) + (diversity_loss_weight*diversity_loss)
 
         loss_gen.backward()
@@ -187,6 +187,7 @@ for epoch in range(0, config['n_epochs']+1):
             fake_x = generator(x_cond)  # (b 1 h w)
             generator.train()
             x, x_cond, fake_x = x.cpu(), x_cond.cpu(), fake_x.detach().cpu()
+            fake_x = torch.clip(fake_x, min=0, max=config['n_categories']-1)  # to prevent sampling a mask token
 
             discrete_fake_x = torch.round(fake_x)
             cond_loc = (x_cond != config['n_categories'])  # (b 1 h w)
