@@ -21,7 +21,7 @@ from einops import rearrange
 from methods.unet_gan.models import GeneratorUNet, Discriminator, weights_init_normal
 from methods.unet_gan.utils import preprocess_data
 from preprocessing.preprocess import DatasetImporter, GeoDataset
-from utils import get_root_dir, load_yaml_param_settings
+from methods.utils import get_root_dir, load_yaml_param_settings
 
 
 # config
@@ -64,7 +64,7 @@ optimizer_D = torch.optim.Adam(discriminator.parameters(), lr=config['lr'], beta
 # Configure dataloaders
 dirname = get_root_dir().joinpath('dataset', 'facies_200')
 dataset_importer = DatasetImporter(dirname,
-                                   train_ratio=0.8,
+                                   train_ratio=config['train_ratio'],
                                    data_scaling=True,
                                    n_categories=4)
 train_dataloader = DataLoader(GeoDataset("train", dataset_importer), batch_size=config['batch_size'], num_workers=config['n_cpu'], shuffle=True)
@@ -117,8 +117,8 @@ for epoch in range(0, config['n_epochs']+1):
         diversity_loss = - d_x.mean() / d_z.mean()
 
         # Total loss
-        content_loss_weight = 100
-        diversity_loss_weight = 0.0
+        content_loss_weight = config['content_loss_weight']
+        diversity_loss_weight = config['diversity_loss_weight']
         loss_gen = loss_G + (content_loss_weight * content_loss) + (diversity_loss_weight*diversity_loss)
 
         loss_gen.backward()
