@@ -1,6 +1,6 @@
 import argparse
 import runpy
-from utils import get_root_dir
+from methods import get_root_dir
 
 
 parser = argparse.ArgumentParser()

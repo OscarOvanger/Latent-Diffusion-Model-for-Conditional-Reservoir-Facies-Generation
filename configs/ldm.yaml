@@ -1,6 +1,6 @@
 dataset:
-  dirname: 'dataset/facies200'  #'dataset/facies'
-  img_size: 128
+  dirname: 'dataset/facies_200'  #'dataset/facies'
+#  img_size: 128
   train_ratio: 0.8
   in_channels: 4
   data_scaling: True
@@ -10,17 +10,14 @@ dataset:
     stage2: 32
   num_workers: 0
 
-exp_params:
-  LR: 0.001
-#  weight_decay: 0.00001
-
 trainer_params:
-  gpus:
-    - 0
+  gpu_idx: 0
+  LR: 0.001
   max_epochs:
     stage1: 2000
     stage2: 10000
-
+  save_period_in_epoch: 10
+  check_val_every_n_epoch: 10
 
 encoder:
   dim: 64
