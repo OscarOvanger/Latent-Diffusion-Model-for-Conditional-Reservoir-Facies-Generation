@@ -40,7 +40,7 @@ class ModuleVQVAE(ModuleBase):
         """
         super().__init__()
         self.config = config
-        self.T_max = config['trainer_params']['max_epochs']['stage1'] * (np.ceil(n_train_samples / config['dataset']['batch_sizes']['stage1']) + 1)
+        self.T_max = int(config['trainer_params']['max_epochs']['stage1'] * (np.ceil(n_train_samples / config['dataset']['batch_sizes']['stage1']) + 1))
 
         dim = config['encoder']['dim']
         bottleneck_dim = config['encoder']['bottleneck_dim']
@@ -189,6 +189,6 @@ class ModuleVQVAE(ModuleBase):
 
     def configure_optimizers(self):
         opt = torch.optim.AdamW([{'params': self.parameters(),
-                                  'lr': self.config['trainer_params']['LR']},
+                                  'lr': self.config['trainer_params']['LR']['stage1']},
                                  ])
         return {'optimizer': opt, 'lr_scheduler': CosineAnnealingLR(opt, self.T_max)}

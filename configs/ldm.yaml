@@ -43,12 +43,12 @@ VQ-VAE:  # hyper-parameter choice is made based on the LDM paper
   threshold_ema_dead_code: 0
 
 diffusion:
-  stage1_ckpt_fname: 'methods/ldm/saved_models/stage1-v4.ckpt'
+  stage1_ckpt_fname: 'methods/ldm/saved_models/stage1.ckpt'
   unet:
     dim: 64
     self_condition: False
   p_unconditional: 0.1
   classifier_free_guidance_scale: 1.0
   preserv_loss_weight: 1
-  save_and_sample_every: 1000  # {100, 1000}
+  save_and_sample_every: 500  # {100, 1000}
   num_samples: 9
