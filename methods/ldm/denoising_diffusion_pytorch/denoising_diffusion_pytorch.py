@@ -942,10 +942,11 @@ def save_image(
 
     # color range
     sample_idx = 0
-    x_cond = X_cond[sample_idx]  # (h w)
-    cond_loc = cond_loc[sample_idx, 0, :, :]  # (h w)
     for i in range(n_rows):
         for j in range(n_rows):
+            x_cond = X_cond[sample_idx]  # (h w)
+            cond_loc_ = cond_loc[sample_idx, 0, :, :]  # (h w)
+
             axes[i, j].imshow(x_cond, interpolation='nearest', vmin=0, vmax=in_channels, cmap='Accent')
             axes[i, j].set_xticks([])
             axes[i, j].set_yticks([])
@@ -959,7 +960,7 @@ def save_image(
             # diff(x, xhat)
             # cond_loc = (x_cond != in_channels).astype(int)  # (h w)
             # diff = np.abs(cond_loc - (xhat * cond_loc))  # (h w)
-            diff = np.abs((x_cond * cond_loc) - (xhat * cond_loc))  # (h w)
+            diff = np.abs((x_cond * cond_loc_) - (xhat * cond_loc_))  # (h w)
             diff = np.clip(diff, a_min=0, a_max=1)
             axes[i, 2*n_rows + j].imshow(diff, interpolation='nearest', vmin=0, vmax=1, cmap='binary')
             axes[i, 2*n_rows + j].set_xticks([])
