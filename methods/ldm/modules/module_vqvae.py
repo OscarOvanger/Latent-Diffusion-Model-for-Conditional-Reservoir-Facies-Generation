@@ -131,8 +131,8 @@ class ModuleVQVAE(ModuleBase):
         loss += categorical_recons_loss_cond + vq_loss_cond
 
         # lr scheduler
-        # sch = self.lr_schedulers()
-        # sch.step()
+        sch = self.lr_schedulers()
+        sch.step()
 
         # log
         loss_hist = {'loss': loss,
