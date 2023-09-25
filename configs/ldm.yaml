@@ -1,6 +1,5 @@
 dataset:
   dirname: 'dataset/facies_200'  #'dataset/facies'
-#  img_size: 128
   train_ratio: 0.8
   in_channels: 4
   data_scaling: True
@@ -12,10 +11,13 @@ dataset:
 
 trainer_params:
   gpu_idx: 0
-  LR: 0.001
+  LR:
+    stage1: 0.001
+    stage2: 0.0001 #0.00008
   max_epochs:
     stage1: 2000
-    stage2: 10000
+  max_num_steps:
+    stage2: 700000
   save_period_in_epoch: 10
   check_val_every_n_epoch: 10
 
@@ -41,9 +43,12 @@ VQ-VAE:  # hyper-parameter choice is made based on the LDM paper
   threshold_ema_dead_code: 0
 
 diffusion:
+  stage1_ckpt_fname: 'methods/ldm/saved_models/stage1-v4.ckpt'
   unet:
     dim: 64
     self_condition: False
   p_unconditional: 0.1
   classifier_free_guidance_scale: 1.0
-  preserv_loss_weight: 100
+  preserv_loss_weight: 1
+  save_and_sample_every: 1000  # {100, 1000}
+  num_samples: 9

@@ -13,3 +13,13 @@ def load_yaml_param_settings(yaml_fname: str):
     stream = open(yaml_fname, 'r')
     config = yaml.load(stream, Loader=yaml.FullLoader)
     return config
+
+
+def freeze(model):
+    for param in model.parameters():
+        param.requires_grad = False
+
+
+def unfreeze(model):
+    for param in model.parameters():
+        param.requires_grad = True
