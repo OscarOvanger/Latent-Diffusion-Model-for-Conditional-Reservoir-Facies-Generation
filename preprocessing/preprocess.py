@@ -30,11 +30,12 @@ class DatasetImporter(object):
         self.data_root = get_root_dir().joinpath("dataset")
 
         # fetch an entire dataset
-        fnames = os.listdir(dirname)
+        full_dirname = get_root_dir().joinpath('dataset', dirname)
+        fnames = os.listdir(full_dirname)
         X = None
         for i, fname in enumerate(fnames):
             print(f'Data loading... {round(i / len(fnames) * 100)}%') if i % 100 == 0 else None
-            x = pd.read_csv(os.path.join(dirname, fname), header=None).values  # (h w)
+            x = pd.read_csv(os.path.join(full_dirname, fname), header=None).values  # (h w)
 
             # create n channels for n categories
             h, w = x.shape

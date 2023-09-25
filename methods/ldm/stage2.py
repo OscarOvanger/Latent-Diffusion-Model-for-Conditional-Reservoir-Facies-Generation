@@ -63,7 +63,7 @@ batch_size = config['dataset']['batch_sizes']['stage2']
 train_data_loader, test_data_loader = [build_data_pipeline(batch_size, dataset_importer, config, kind) for kind in ['train', 'test']]
 
 # load the stage 1 module
-stage1_ckpt_fname = config['diffusion']['stage1_ckpt_fname']
+stage1_ckpt_fname = get_root_dir().joinpath('methods', 'ldm', 'saved_models', config['diffusion']['stage1_ckpt_fname'])
 img_size = train_data_loader.dataset.X.shape[-1]
 module_vqvae = ModuleVQVAE.load_from_checkpoint(stage1_ckpt_fname,
                                                 img_size=img_size,
