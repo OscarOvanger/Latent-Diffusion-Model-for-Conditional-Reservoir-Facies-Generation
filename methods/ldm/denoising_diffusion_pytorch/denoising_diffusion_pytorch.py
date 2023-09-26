@@ -552,7 +552,7 @@ class GaussianDiffusion(nn.Module):
         timesteps = 1000,
         sampling_timesteps = None,
         loss_type = 'l1',
-        objective = 'pred_noise',
+        objective = 'pred_x0',
         beta_schedule = 'sigmoid',
         schedule_fn_kwargs = dict(),
         p2_loss_weight_gamma = 0., # p2 loss weight, from https://arxiv.org/abs/2204.00227 - 0 is equivalent to weight of 1 across time - 1. is recommended
@@ -923,6 +923,7 @@ def save_image(
     fp,
     in_channels: int,
     step: int,
+    wandb_log: bool,
 ) -> None:
     """
     :param X_cond (b c+1 h w)
@@ -970,7 +971,8 @@ def save_image(
     plt.suptitle(f'step-{step}')
     plt.tight_layout()
     plt.savefig(fp)
-    wandb.log({'sample from x_cond_test': wandb.Image(plt)})
+    if wandb_log:
+        wandb.log({'sample from x_cond_test': wandb.Image(plt)})
     plt.close()
 
 
@@ -978,6 +980,7 @@ def save_image(
 def save_image_unconditional(
     Xhat: torch.FloatTensor,
     fp,
+    in_channels: int,
 ) -> None:
     """
     :param X_cond (b 1 h w)
@@ -993,13 +996,13 @@ def save_image_unconditional(
     Xhat = Xhat.squeeze()  # (b h w)
 
     # color range
-    n_colors = len(np.unique(Xhat))
+    # n_colors = len(np.unique(Xhat))
     sample_idx = 0
     for i in range(n_rows):
         for j in range(n_rows):
             # xhat
             xhat = Xhat[sample_idx]  # (h w)
-            axes[i, j].imshow(xhat, interpolation='nearest', vmin=0, vmax=n_colors-1)
+            axes[i, j].imshow(xhat, interpolation='nearest', vmin=0, vmax=in_channels, cmap='Accent')
             axes[i, j].set_xticks([])
             axes[i, j].set_yticks([])
 
@@ -1034,7 +1037,7 @@ class Trainer(object):
         use_lion = False,
         split_batches = True,
         convert_image_to = None,
-        preserv_loss_weight=100,  # to strongly encourage the preservation loss
+        preserv_loss_weight=1,  # to strongly encourage the preservation loss
     ):
         super().__init__()
         self.config = config
@@ -1264,7 +1267,7 @@ class Trainer(object):
                             all_images = all_images.argmax(dim=1)[:, None, :, :].float()  # (b 1 h w)
 
                         # save
-                        save_image(X_cond, all_images, str(self.results_folder / f'sample-{milestone}.png'), self.config['dataset']['in_channels'], self.step)
+                        save_image(X_cond, all_images, str(self.results_folder / f'sample-{milestone}.png'), self.config['dataset']['in_channels'], self.step, True)
                         self.save(milestone)  # save model
 
                         # del X_cond, z_cond, all_zs, all_zqs, all_images

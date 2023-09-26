@@ -71,9 +71,11 @@ class UNetUpNoise(nn.Module):
 
 
 class GeneratorUNet(nn.Module):
-    def __init__(self, in_channels: int, out_channels: int):
+    def __init__(self, in_channels: int, out_channels: int, img_size: int):
         super(GeneratorUNet, self).__init__()
+        self.img_size = img_size
 
+        # downsampling layers
         self.down1 = UNetDown(in_channels, 64, normalize=False)
         self.down2 = UNetDown(64, 128)
         self.down3 = UNetDown(128, 256)
@@ -83,6 +85,7 @@ class GeneratorUNet(nn.Module):
         self.down7 = UNetDown(512, 512, dropout=0.5)
         self.down8 = UNetDown(512, 512, normalize=False, dropout=0.5)
 
+        # upsampling layers
         self.up1 = UNetUp(512, 512, dropout=0.5)
         self.up2 = UNetUp(512*3, 512, dropout=0.5)
         self.up3 = UNetUp(512*3, 512, dropout=0.5)
@@ -98,7 +101,7 @@ class GeneratorUNet(nn.Module):
             # nn.Tanh(),
         )
 
-        # ups for a random vector
+        # upsampling layers for a random vector
         self.up1_n = UNetUpNoise(512, 512)
         self.up2_n = UNetUpNoise(512, 512)
         self.up3_n = UNetUpNoise(512, 512)
@@ -136,10 +139,16 @@ class GeneratorUNet(nn.Module):
         u6 = self.up6(u5, d2, u6_n)
         u7 = self.up7(u6, d1, u7_n)
 
+        out = self.final(u7)
+
         if return_noise_vector:
-            return self.final(u7), noise
+            return out, noise
         else:
-            return self.final(u7)
+            return out
+
+    def scale_to_original(self, out):
+        out = F.interpolate(out, size=(self.img_size, self.img_size), mode='bilinear')
+        return out
 
 
 ##############################
@@ -182,11 +191,13 @@ class Discriminator(nn.Module):
 if __name__ == '__main__':
     b = 1
     n_categories = 4
-    h, w = 256, 256
-    x = torch.rand((b, n_categories, h, w))
-    x_cond = torch.rand((b, n_categories+1, h, w))
+    img_size = 128
+    unet_in_size = 256
 
-    generator = GeneratorUNet(n_categories + 1, n_categories)
+    x = torch.rand((b, n_categories, unet_in_size, unet_in_size))
+    x_cond = torch.rand((b, n_categories+1, unet_in_size, unet_in_size))
+
+    generator = GeneratorUNet(n_categories + 1, n_categories, img_size)
     discriminator = Discriminator(1)
 
     out_gen = generator(x_cond)

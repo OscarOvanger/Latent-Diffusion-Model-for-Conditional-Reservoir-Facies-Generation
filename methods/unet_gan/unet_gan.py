@@ -40,10 +40,10 @@ criterion_GAN = torch.nn.BCEWithLogitsLoss()
 criterion_pixelwise = torch.nn.L1Loss()
 
 # Calculate output of image discriminator (PatchGAN)
-patch = (1, config['img_height'] // 2 ** 4, config['img_width'] // 2 ** 4)
+patch = (1, config['unet_in_size'] // 2 ** 4, config['unet_in_size'] // 2 ** 4)
 
 # Initialize generator and discriminator
-generator = GeneratorUNet(1, 1)
+generator = GeneratorUNet(1, 1, config['img_size'])
 discriminator = Discriminator(1)
 
 if cuda:
@@ -85,10 +85,10 @@ wandb.init(project='GeoLDM; unet_gan', config=config)
 prev_time = time.time()
 for epoch in range(0, config['n_epochs']+1):
     for i, batch in enumerate(train_dataloader):
-        x, x_cond = batch
+        x, x_cond = batch  # x: (b c h w); x_cond: (b c+1 h w)
 
-        x = preprocess_data(x, config['img_height'], config['img_width'], config['device'])
-        x_cond = preprocess_data(x_cond, config['img_height'], config['img_width'], config['device'])
+        x = preprocess_data(x, config['unet_in_size'], config['unet_in_size'], config['device'])
+        x_cond = preprocess_data(x_cond, config['unet_in_size'], config['unet_in_size'], config['device'])
 
         # Adversarial ground truths
         batch_size = x.shape[0]
@@ -180,8 +180,8 @@ for epoch in range(0, config['n_epochs']+1):
         # If at sample interval save image
         if epoch % config['sample_interval'] == 0:
             x, x_cond = next(iter(test_dataloader))
-            x = preprocess_data(x, config['img_height'], config['img_width'], config['device'])
-            x_cond = preprocess_data(x_cond, config['img_height'], config['img_width'], config['device'])
+            x = preprocess_data(x, config['unet_in_size'], config['unet_in_size'], config['device'])
+            x_cond = preprocess_data(x_cond, config['unet_in_size'], config['unet_in_size'], config['device'])
 
             generator.eval()
             fake_x = generator(x_cond)  # (b 1 h w)

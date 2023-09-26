@@ -39,6 +39,7 @@ if __name__ == '__main__':
     elif args.method == 'ldm_stage2':
         runpy.run_path(path_name=get_root_dir().joinpath('methods', 'ldm', 'stage2.py'))
     elif args.method == 'ldm':
-        pass
+        runpy.run_path(path_name=get_root_dir().joinpath('methods', 'ldm', 'stage1.py'))
+        runpy.run_path(path_name=get_root_dir().joinpath('methods', 'ldm', 'stage2.py'))
     else:
         raise ValueError

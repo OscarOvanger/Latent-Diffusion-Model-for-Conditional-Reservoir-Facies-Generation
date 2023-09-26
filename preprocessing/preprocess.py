@@ -145,7 +145,7 @@ if __name__ == "__main__":
     os.chdir("../")
 
     # data pipeline
-    dataset_importer = DatasetImporter("dataset/facies_200",
+    dataset_importer = DatasetImporter(get_root_dir().joinpath('dataset', 'facies_200'),
                                        train_ratio=0.8,
                                        data_scaling=True,
                                        n_categories=4)
