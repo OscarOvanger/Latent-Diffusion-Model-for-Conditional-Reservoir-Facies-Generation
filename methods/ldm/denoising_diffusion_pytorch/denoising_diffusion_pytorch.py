@@ -1131,11 +1131,12 @@ class Trainer(object):
 
         torch.save(data, str(self.saved_model_folder / f'stage2-{milestone}.ckpt'))
 
-    def load(self, milestone):
+    def load(self, ckpt_fname: str):
         accelerator = self.accelerator
         device = accelerator.device
 
-        data = torch.load(str(self.saved_model_folder / f'stage2-{milestone}.ckpt'), map_location=device)
+        # data = torch.load(str(self.saved_model_folder / f'stage2-{milestone}.ckpt'), map_location=device)
+        data = torch.load(str(self.saved_model_folder / ckpt_fname), map_location=device)
 
         model = self.accelerator.unwrap_model(self.model)
         model.load_state_dict(data['model'])
