@@ -6,7 +6,7 @@ dataset:
   n_categories: 4
   batch_sizes:
     stage1: 64
-    stage2: 32
+    stage2: 16
   num_workers: 0
 
 trainer_params:
@@ -17,7 +17,7 @@ trainer_params:
   max_epochs:
     stage1: 200
   max_num_steps:
-    stage2: 70000
+    stage2: 14000  #7000
   save_period_in_epoch: 10
   check_val_every_n_epoch: 10
 
@@ -49,5 +49,5 @@ diffusion:
   p_unconditional: 0.1
   classifier_free_guidance_scale: 1.0
   preserv_loss_weight: 1
-  save_and_sample_every: 500  # {100, 1000}
+  save_and_sample_every: 1000  # {100, 1000}
   num_samples: 9

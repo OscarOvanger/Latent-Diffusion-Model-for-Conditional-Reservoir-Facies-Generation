@@ -1,3 +1,4 @@
+import os
 import math
 import copy
 from pathlib import Path
@@ -858,7 +859,6 @@ class GaussianDiffusion(nn.Module):
         noise = default(noise, lambda: torch.randn_like(x_start))
 
         # noise sample
-
         x = self.q_sample(x_start = x_start, t = t, noise = noise)
 
         # if doing self-conditioning, 50% of the time, predict x_start from current set of times
@@ -911,7 +911,6 @@ class GaussianDiffusion(nn.Module):
 
         z_q = self.normalize(z_q)
         z_cond = self.normalize(z_cond)
-
         return self.p_losses(z_q, t, z_cond, *args, **kwargs)
 
 # trainer class
@@ -1042,9 +1041,11 @@ class Trainer(object):
         super().__init__()
         self.config = config
         self.accelerator = Accelerator(
+            device_placement=False,
             split_batches = split_batches,
             mixed_precision = 'fp16' if fp16 else 'no'
         )
+        self.accelerator.state.device = torch.device(config['trainer_params']['gpu_idx'])
 
         self.accelerator.native_amp = amp
 
@@ -1107,7 +1108,6 @@ class Trainer(object):
         self.step = 0
 
         # prepare model, dataloader, optimizer with accelerator
-
         self.model, self.opt = self.accelerator.prepare(self.model, self.opt)
 
         self.preserv_loss_weight = preserv_loss_weight
@@ -1159,7 +1159,7 @@ class Trainer(object):
 
     def train(self):
         accelerator = self.accelerator
-        device = accelerator.device
+        device = torch.device(self.config['trainer_params']['gpu_idx'])
 
         with tqdm(initial = self.step, total = self.train_num_steps, disable = not accelerator.is_main_process) as pbar:
 
@@ -1172,7 +1172,6 @@ class Trainer(object):
                     x, x_cond = x.to(device), x_cond.to(device)
 
                     z = self.pretrained_encoder(x)  # (b d h' w')
-
                     z_cond = self.pretrained_encoder_cond(x_cond)  # (b c h' w')
 
                     with self.accelerator.autocast():
@@ -1210,6 +1209,15 @@ class Trainer(object):
                         loss = diff_loss + \
                                self.preserv_loss_weight * preserv_loss + \
                                (vq_loss['loss'] + categorical_recons_loss)
+
+                        # (b)
+                        # loss = diff_loss + \
+                        #        (vq_loss['loss'] + categorical_recons_loss)
+
+                        # (c)
+                        # loss = diff_loss + \
+                        #        self.preserv_loss_weight * preserv_loss
+
                         loss = loss / self.gradient_accumulate_every
                         total_loss += loss.item()
 
