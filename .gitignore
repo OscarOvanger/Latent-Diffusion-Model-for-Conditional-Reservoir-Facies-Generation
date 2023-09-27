@@ -165,3 +165,4 @@ wandb/
 methods/unet_gan/saved_models/
 ***/*.ckpt
 ***/*.png
+***/*.ipynb
