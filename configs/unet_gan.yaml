@@ -15,7 +15,7 @@ checkpoint_interval: 1000  # interval between model checkpoints
 device: 0  # gpu device index
 
 content_loss_weight: 100
-diversity_loss_weight: 0.
+diversity_loss_weight: 0.05
 
 # sample
 epoch_of_pretrained_model: 10000
