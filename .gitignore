@@ -166,3 +166,5 @@ methods/unet_gan/saved_models/
 ***/*.ckpt
 ***/*.png
 ***/*.ipynb
+methods/ldm/results/*
+methods/ldm/lightning_logs/*
