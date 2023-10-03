@@ -1207,17 +1207,17 @@ class Trainer(object):
                         # total loss
                         # `preserv_loss`: preserves the conditional information in generated samples.
                         # `(vq_loss['loss'] + categorical_recons_loss)` preserves the ability of the decoder.
-                        loss = diff_loss + \
-                               self.preserv_loss_weight * preserv_loss + \
-                               (vq_loss['loss'] + categorical_recons_loss)
+                        # loss = diff_loss + \
+                        #        self.preserv_loss_weight * preserv_loss + \
+                        #        (vq_loss['loss'] + categorical_recons_loss)
 
                         # (b)
                         # loss = diff_loss + \
                         #        (vq_loss['loss'] + categorical_recons_loss)
 
-                        # (c)
-                        # loss = diff_loss + \
-                        #        self.preserv_loss_weight * preserv_loss
+                        # (a)
+                        loss = diff_loss + \
+                               self.preserv_loss_weight * preserv_loss
 
                         loss = loss / self.gradient_accumulate_every
                         total_loss += loss.item()
