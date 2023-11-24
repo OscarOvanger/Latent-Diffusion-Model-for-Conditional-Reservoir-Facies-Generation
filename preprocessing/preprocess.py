@@ -90,41 +90,67 @@ class GeoDataset(Dataset):
     def gram_matrix(self, xs):
         return [[self.rbf_kernel(x1, x2) for x2 in xs] for x1 in xs]
 
-    def x_to_x_cond(self,
-                    facies,
-                    mu_alpha=50,
-                    sigma_alpha=20,
-                    mu_beta=0,
-                    sigma_beta=0.5,
-                    lambda_s=4,
-                    vertical_only=True
-                    ):
-        """
-        - Input:
-            facies: (c h w)
-        """
-        height = facies.shape[1]
-        x = np.arange(0, height)
-        if not vertical_only:
-            cov = self.gram_matrix(x)
-        s = np.random.poisson(lambda_s) + 1  # number of wells
-        # well_mat = np.zeros_like(facies)  # (c h w)
-        well_mat = np.zeros((facies.shape[0]+1, facies.shape[1], facies.shape[2]))
-        well_mat[self.n_categories, :, :] = np.ones_like(well_mat)[0,:,:]  # (c h w); the last channel refers to the "empty" space.
-        for _ in range(s):
-            alpha = np.random.normal(mu_alpha, sigma_alpha)
-            beta = np.random.normal(mu_beta, sigma_beta)
-            mu = alpha + beta * x
-            if not vertical_only:
-                residual = np.random.multivariate_normal(np.zeros(len(x)), cov)
-                sample = mu + residual
-            else:
-                sample = mu
-            inds = np.where((sample < 128) & (sample > 0))[0]
-            x_idx = x[inds]
-            y_idx = sample.astype(int)[inds]
-            well_mat[:self.n_categories, x_idx, y_idx] = facies[:, x_idx, y_idx]
-            well_mat[self.n_categories, x_idx, y_idx] = 0
+    # def x_to_x_cond(self,
+    #                 facies,
+    #                 mu_alpha=50,
+    #                 sigma_alpha=20,
+    #                 mu_beta=0,
+    #                 sigma_beta=0.5,
+    #                 lambda_s=4,
+    #                 vertical_only=True
+    #                 ):
+    #     """
+    #     - Input:
+    #         facies: (c h w)
+    #     """
+    #     height = facies.shape[1]
+    #     x = np.arange(0, height)
+    #     if not vertical_only:
+    #         cov = self.gram_matrix(x)
+    #     s = np.random.poisson(lambda_s) + 1  # number of wells
+    #     # well_mat = np.zeros_like(facies)  # (c h w)
+    #     well_mat = np.zeros((facies.shape[0]+1, facies.shape[1], facies.shape[2]))
+    #     well_mat[self.n_categories, :, :] = np.ones_like(well_mat)[0,:,:]  # (c h w); the last channel refers to the "empty" space.
+    #     for _ in range(s):
+    #         alpha = np.random.normal(mu_alpha, sigma_alpha)
+    #         beta = np.random.normal(mu_beta, sigma_beta)
+    #         mu = alpha + beta * x
+    #         if not vertical_only:
+    #             residual = np.random.multivariate_normal(np.zeros(len(x)), cov)
+    #             sample = mu + residual
+    #         else:
+    #             sample = mu
+    #         inds = np.where((sample < 128) & (sample > 0))[0]
+    #         x_idx = x[inds]
+    #         y_idx = sample.astype(int)[inds]
+    #         well_mat[:self.n_categories, x_idx, y_idx] = facies[:, x_idx, y_idx]
+    #         well_mat[self.n_categories, x_idx, y_idx] = 0
+    #     return well_mat
+
+    def x_to_x_cond(self, facies):
+        facies = np.flip(facies, axis=1)  # (c h w)
+        x = np.argmax(facies, axis=0)  # (h w)
+        x_masked = np.ones_like(x) * self.n_categories  # (h w)
+        nr_of_wells = np.random.randint(1, 10)
+        starting_height = np.random.uniform(10, 50)
+        starting_point = np.random.randint(0, x.shape[0])
+        a_list = np.random.uniform(-1, 1, nr_of_wells)
+        for i in range(x_masked.shape[0]):
+            for j in range(nr_of_wells):
+                y = (starting_height + i + 0.5) * a_list[j] + starting_point
+                if np.floor(y) >= 0 and np.floor(y) < x.shape[0]:
+                    x_masked[i, int(np.floor(y))] = x[i, int(np.floor(y))]
+        # well_mat = np.zeros_like(facies)
+        well_mat = np.zeros((facies.shape[0] + 1, facies.shape[1], facies.shape[2]))
+        well_mat[self.n_categories, :, :] = np.ones_like(well_mat)[0, :, :]  # (c h w); the last channel refers to the "empty" space.
+        # for i in range(well_mat.shape[0]):
+        for facies_type in np.unique(x_masked):
+            well_mat[facies_type, :, :] = np.where(x_masked == facies_type, 1, 0)
+            # well_mat[self.n_categories, :, :] = np.where(loc, 0, 0)
+        mask_loc = (x != x_masked)
+        well_mat[self.n_categories, mask_loc] = 1
+        well_mat[:self.n_categories, mask_loc] = 0
+        well_mat = np.flip(well_mat, axis=1).copy()
         return well_mat
 
     def __getitem__(self, idx):
