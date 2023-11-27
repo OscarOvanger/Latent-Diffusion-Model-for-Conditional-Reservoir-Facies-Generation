@@ -1129,7 +1129,7 @@ class Trainer(object):
             'version': __version__
         }
 
-        torch.save(data, str(self.saved_model_folder / f'stage2-{milestone}.ckpt'))
+        torch.save(data, str(self.saved_model_folder / f'stage2_a-{milestone}.ckpt'))
 
     def load(self, ckpt_fname: str):
         accelerator = self.accelerator
@@ -1272,7 +1272,7 @@ class Trainer(object):
                             all_images = all_images.argmax(dim=1)[:, None, :, :].float()  # (b 1 h w)
 
                         # save
-                        save_image(X_cond, all_images, str(self.results_folder / f'sample-{milestone}.png'), self.config['dataset']['in_channels'], self.step, True)
+                        save_image(X_cond, all_images, str(self.results_folder / f'sample_a-{milestone}.png'), self.config['dataset']['in_channels'], self.step, True)
                         self.save(milestone)  # save model
 
                         # del X_cond, z_cond, all_zs, all_zqs, all_images
