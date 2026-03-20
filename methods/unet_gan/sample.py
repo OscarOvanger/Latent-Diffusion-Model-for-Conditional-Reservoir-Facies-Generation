@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 from einops import repeat
 from preprocessing.preprocess import DatasetImporter, GeoDataset
 from methods.unet_gan.models import GeneratorUNet, Discriminator
-from utils import get_root_dir, load_yaml_param_settings
+from methods.utils import get_root_dir, load_yaml_param_settings
 from methods.unet_gan.utils import preprocess_data
 
 
